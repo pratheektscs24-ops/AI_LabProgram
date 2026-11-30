@@ -1,0 +1,97 @@
+
+def is_var(x):
+    return isinstance(x, str) and x in {"x", "y", "z"}
+
+
+def apply(term, subst):
+    if is_var(term):
+        if term in subst:
+            return apply(subst[term], subst)
+        return term
+
+    if isinstance(term, tuple):
+        return tuple(apply(t, subst) for t in term)
+
+    return term
+
+
+def occurs(var, term, subst):
+    term = apply(term, subst)
+
+    if var == term:
+        return True
+
+    if isinstance(term, tuple):
+        return any(occurs(var, t, subst) for t in term)
+
+    return False
+
+
+def unify(a, b, subst):
+    a = apply(a, subst)
+    b = apply(b, subst)
+
+    if a == b:
+        return subst
+
+    if is_var(a):
+        if occurs(a, b, subst):
+            return None
+        subst[a] = b
+        return subst
+
+    if is_var(b):
+        if occurs(b, a, subst):
+            return None
+        subst[b] = a
+        return subst
+
+    if isinstance(a, tuple) and isinstance(b, tuple):
+        if a[0] != b[0] or len(a) != len(b):
+            return None
+
+        for x, y in zip(a[1:], b[1:]):
+            subst = unify(x, y, subst)
+
+            if subst is None:
+                return None
+
+        return subst
+
+    return None
+
+
+# Example 1: Unification succeeds
+E1 = ("P", "x", ("f", "x"))
+E2 = ("P", "a", ("f", "a"))
+
+result = unify(E1, E2, {})
+
+print("Example 1:")
+print("MGU =", result)
+
+
+# Example 2: Unification fails
+E1 = ("P", "x", ("f", "x"))
+E2 = ("P", "a", ("f", "b"))
+
+result = unify(E1, E2, {})
+
+print("\nExample 2:")
+if result is None:
+    print("Unification fails")
+else:
+    print("MGU =", result)
+
+
+# Example 3: Occurs check
+E1 = "x"
+E2 = ("f", "x")
+
+result = unify(E1, E2, {})
+
+print("\nExample 3:")
+if result is None:
+    print("Unification fails")
+else:
+    print("MGU =", result)

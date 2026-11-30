@@ -1,0 +1,80 @@
+facts = {
+    ("American", "Robert"),
+    ("Enemy", "A", "America"),
+    ("Owns", "A", "T1"),
+    ("Missile", "T1")
+}
+
+rules = [
+    ([("Missile", "x")],
+     ("Weapon", "x")),
+
+    ([("Missile", "x"), ("Owns", "A", "x")],
+     ("Sells", "Robert", "x", "A")),
+
+    ([("Enemy", "x", "America")],
+     ("Hostile", "x")),
+
+    ([("American", "p"), ("Weapon", "q"),
+      ("Sells", "p", "q", "r"), ("Hostile", "r")],
+     ("Criminal", "p"))
+]
+
+
+def match(pattern, fact, sub):
+    if pattern[0] != fact[0]:
+        return None
+
+    for p, f in zip(pattern[1:], fact[1:]):
+        if p.islower():
+            if p in sub and sub[p] != f:
+                return None
+            sub[p] = f
+        elif p != f:
+            return None
+
+    return sub
+
+
+def forward_chaining():
+    while True:
+        new_facts = set()
+
+        for premises, conclusion in rules:
+
+            def find_matches(i, sub):
+                if i == len(premises):
+                    result = tuple(
+                        sub.get(x, x) for x in conclusion
+                    )
+
+                    if result not in facts:
+                        new_facts.add(result)
+
+                    return
+
+                for fact in facts:
+                    s = match(premises[i], fact, sub.copy())
+
+                    if s is not None:
+                        find_matches(i + 1, s)
+
+            find_matches(0, {})
+
+        if not new_facts:
+            break
+
+        facts.update(new_facts)
+
+        print("New facts:", new_facts)
+
+        if ("Criminal", "Robert") in facts:
+            return True
+
+    return ("Criminal", "Robert") in facts
+
+
+if forward_chaining():
+    print("Robert is Criminal")
+else:
+    print("Query cannot be proved")
